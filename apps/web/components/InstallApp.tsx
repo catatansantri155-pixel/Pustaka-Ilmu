@@ -2,6 +2,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { IconDownload, IconShare, IconX } from "@/components/icons";
+import { API_BASE } from "@/lib/api";
 
 /* Fitur "Unduh Aplikasi" (PWA install) — perintah user 28 Nov 2026:
    setiap kali aplikasi dibuka lewat peramban, tombol unduh tampil dan
@@ -20,10 +21,19 @@ import { IconDownload, IconShare, IconX } from "@/components/icons";
    - iOS Safari tidak punya beforeinstallprompt → ketuk tombol membuka
      lembar petunjuk "Bagikan → Tambah ke Layar Utama".
    Komponen ini juga mendaftarkan service worker minimal (/sw.js,
-   passthrough tanpa cache) yang menjadi syarat kriteria pemasangan. */
+   passthrough tanpa cache) yang menjadi syarat kriteria pemasangan.
+
+   Pencatat jumlah pemasangan (perintah user 4 Des 2026): perangkat
+   melapor SATU kali ke POST /api/app-install — saat event 'appinstalled'
+   (Android/Chrome) atau saat pertama kali dibuka dalam mode standalone
+   (satu-satunya jalur iOS). Identitasnya hanya UUID acak di localStorage
+   perangkat itu sendiri; server menolak hitungan ganda per UUID, dan
+   kegagalan laporan tidak pernah mengganggu aplikasi. */
 
 const LS_INSTALLED = "maktabah:app-installed";
 const SS_DISMISSED = "maktabah:install-dismissed";
+const LS_DEVICE_ID = "maktabah:device-id";
+const LS_COUNTED = "maktabah:install-counted";
 
 // Event beforeinstallprompt belum ada di lib DOM standar TypeScript.
 interface BeforeInstallPromptEvent extends Event {
@@ -45,6 +55,61 @@ function isIos(): boolean {
   return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 }
 
+function devicePlatform(): string {
+  const ua = window.navigator.userAgent;
+  if (/iphone|ipad|ipod/i.test(ua)) return "ios";
+  if (/android/i.test(ua)) return "android";
+  return "desktop";
+}
+
+function newDeviceId(): string {
+  if (typeof window.crypto?.randomUUID === "function") {
+    return window.crypto.randomUUID();
+  }
+  // Cadangan untuk peramban lama tanpa crypto.randomUUID.
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function reportInstall(source: "appinstalled" | "standalone"): void {
+  try {
+    if (window.localStorage.getItem(LS_COUNTED) === "1") return;
+    let deviceId = window.localStorage.getItem(LS_DEVICE_ID);
+    if (!deviceId) {
+      deviceId = newDeviceId();
+      window.localStorage.setItem(LS_DEVICE_ID, deviceId);
+    }
+    void fetch(`${API_BASE}/api/app-install`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        device_id: deviceId,
+        platform: devicePlatform(),
+        source,
+      }),
+      keepalive: true,
+    })
+      .then((res) => {
+        if (res.ok) {
+          try {
+            window.localStorage.setItem(LS_COUNTED, "1");
+          } catch {
+            /* abaikan */
+          }
+        }
+      })
+      .catch(() => {
+        /* gagal lapor: dicoba lagi pada pembukaan berikutnya */
+      });
+  } catch {
+    /* pencatatan tidak boleh mengganggu aplikasi */
+  }
+}
+
 export default function InstallApp() {
   const pathname = usePathname() || "/";
   const [visible, setVisible] = useState(false);
@@ -59,7 +124,12 @@ export default function InstallApp() {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
-    if (isStandalone()) return;
+    if (isStandalone()) {
+      // Sudah terpasang dan sedang dibuka sebagai aplikasi: laporkan
+      // pemasangan perangkat ini (satu kali) lalu selesai.
+      reportInstall("standalone");
+      return;
+    }
     try {
       if (window.localStorage.getItem(LS_INSTALLED) === "1") return;
       if (window.sessionStorage.getItem(SS_DISMISSED) === "1") return;
@@ -76,6 +146,7 @@ export default function InstallApp() {
       setDeferred(event as BeforeInstallPromptEvent);
     };
     const onInstalled = () => {
+      reportInstall("appinstalled");
       try {
         window.localStorage.setItem(LS_INSTALLED, "1");
       } catch {
@@ -124,6 +195,7 @@ export default function InstallApp() {
       await deferred.prompt();
       const choice = await deferred.userChoice;
       if (choice.outcome === "accepted") {
+        reportInstall("appinstalled");
         try {
           window.localStorage.setItem(LS_INSTALLED, "1");
         } catch {
