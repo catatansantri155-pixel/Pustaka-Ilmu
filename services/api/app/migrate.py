@@ -26,6 +26,17 @@ def upgrade():
                     REVOKE ALL ON TABLE corpus_candidates, corpus_targets FROM authenticated;
                 END IF;
             END $$"""))
+            # Tabel pencatat pemasangan PWA (4 Des 2026): sama seperti tabel
+            # korpus, hanya backend yang boleh menyentuhnya.
+            conn.execute(text("ALTER TABLE app_installs ENABLE ROW LEVEL SECURITY"))
+            conn.execute(text("""DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+                    REVOKE ALL ON TABLE app_installs FROM anon;
+                END IF;
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+                    REVOKE ALL ON TABLE app_installs FROM authenticated;
+                END IF;
+            END $$"""))
         columns = {c["name"] for c in inspect(conn).get_columns("publication_approvals")}
         if "content_hash" not in columns:
             conn.execute(text("ALTER TABLE publication_approvals ADD COLUMN content_hash VARCHAR(64) NOT NULL DEFAULT ''"))
