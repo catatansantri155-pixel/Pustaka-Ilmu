@@ -39,7 +39,17 @@ export default function ScholarDetailPage() {
                 {(scholar.death_year || scholar.death_year_hijri || scholar.died) ? <p className="mt-1 text-xs text-stone-500 sm:text-sm">Wafat: {String(scholar.death_year || scholar.death_year_hijri || scholar.died)}</p> : null}
               </div>
             </div>
-            {(scholar.bio_id || scholar.bio || scholar.description) ? <p className="mt-4 text-xs leading-relaxed text-stone-700 sm:text-sm">{scholar.bio_id || scholar.bio || scholar.description}</p> : null}
+            {(scholar.bio_id || scholar.bio || scholar.description) ? (
+              <div className="mt-4 space-y-3">
+                {String(scholar.bio_id || scholar.bio || scholar.description)
+                  .split(/\n\s*\n/)
+                  .map((para) => para.trim())
+                  .filter(Boolean)
+                  .map((para, i) => (
+                    <p key={i} className="text-xs leading-relaxed text-stone-700 sm:text-sm">{para}</p>
+                  ))}
+              </div>
+            ) : null}
           </section>
           <CatalogBrowser scholarId={params.scholarId} />
         </>
