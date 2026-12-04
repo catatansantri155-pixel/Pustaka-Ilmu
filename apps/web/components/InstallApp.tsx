@@ -143,30 +143,41 @@ export default function InstallApp() {
 
   return (
     <>
-      {/* Pil mengambang di TENGAH BAWAH, tepat di ATAS navigasi bawah.
-          Pilihan posisi (dari struktur layout yang ada): pojok kanan bawah
-          dipakai tombol Tentang mengambang di beranda, kiri bawah menabrak
-          pil navigasi bawah (lebarnya hampir sepenuh layar), jadi satu-
-          satunya tempat aman adalah tengah bawah di atas nav. Di layar
-          besar (nav bawah sembunyi) pil turun ke bottom-8. z-40: di bawah
-          nav (z-50) dan jauh di bawah splash/onboarding (z-110/120). */}
-      <div className="fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 lg:bottom-8">
-        <button
-          type="button"
-          onClick={handleInstallClick}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-deep py-2.5 pl-4 pr-5 text-sm font-bold text-white shadow-pill transition hover:bg-emerald"
-        >
-          <IconDownload className="h-5 w-5 text-gold" />
-          Unduh Aplikasi
-        </button>
-        <button
-          type="button"
-          onClick={dismissForSession}
-          aria-label="Tutup tombol unduh untuk sesi ini"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/85 text-emerald-deep shadow-soft backdrop-blur-md transition hover:bg-white"
-        >
-          <IconX className="h-4 w-4" />
-        </button>
+      {/* Pil mengambang RAMPING di TENGAH BAWAH, tepat di ATAS navigasi
+          bawah (perintah user 4 Des 2026): satu kapsul ramping berisi
+          tombol unduh + pemisah tipis + tombol ×, menggantikan pil besar
+          dan lingkaran × terpisah. Animasi berulang yang elegan: kilau
+          cahaya menyapu kapsul dan cincin emas berdenyut lembut keluar
+          (kelas .install-pill-anim & .install-shine-anim di globals.css;
+          mati otomatis pada prefers-reduced-motion). Posisi tetap: pojok
+          kanan bawah dipakai tombol Tentang mengambang di beranda, kiri
+          bawah menabrak pil navigasi bawah. Di layar besar (nav bawah
+          sembunyi) pil turun ke bottom-8. z-40: di bawah nav (z-50) dan
+          jauh di bawah splash/onboarding (z-110/120). */}
+      <div className="fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] left-1/2 z-40 -translate-x-1/2 lg:bottom-8">
+        <div className="install-pill-anim relative flex items-center overflow-hidden rounded-full bg-emerald-deep/95 shadow-pill backdrop-blur-md">
+          <span
+            aria-hidden="true"
+            className="install-shine-anim pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            className="relative inline-flex min-h-9 items-center gap-1.5 py-1.5 pl-3.5 pr-3 text-xs font-bold tracking-wide text-white transition hover:bg-white/10"
+          >
+            <IconDownload className="h-4 w-4 text-gold" />
+            Unduh Aplikasi
+          </button>
+          <span aria-hidden="true" className="relative h-4 w-px bg-white/25" />
+          <button
+            type="button"
+            onClick={dismissForSession}
+            aria-label="Tutup tombol unduh untuk sesi ini"
+            className="relative flex h-9 w-8 shrink-0 items-center justify-center text-white/85 transition hover:bg-white/10 hover:text-white"
+          >
+            <IconX className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Lembar petunjuk pemasangan manual (iOS Safari / tanpa prompt). */}
