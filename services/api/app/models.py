@@ -406,3 +406,15 @@ class CorpusTarget(TimestampMixin, Base):
     scholar_key: Mapped[str] = mapped_column(String(30), primary_key=True)
     target: Mapped[int] = mapped_column(Integer, default=100)
     paused: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class AppInstall(TimestampMixin, Base):
+    """Satu baris per perangkat yang memasang aplikasi (PWA). Pencatat
+    jumlah pemasangan, perintah user 4 Des 2026. device_id adalah UUID
+    acak yang dibuat peramban dan disimpan di localStorage perangkat itu
+    sendiri; bukan data pribadi dan tidak terhubung ke akun mana pun."""
+    __tablename__ = "app_installs"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    device_id: Mapped[str] = mapped_column(String, unique=True, index=True)
+    platform: Mapped[str] = mapped_column(String, default="unknown")
+    source: Mapped[str] = mapped_column(String, default="standalone")
