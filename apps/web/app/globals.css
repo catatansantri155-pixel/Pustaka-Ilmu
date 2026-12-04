@@ -94,6 +94,26 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
    dipersingkat (±0,45 detik) yang menghapusnya. */
 @keyframes app-splash-failsafe { to { opacity: 0; visibility: hidden; } }
 .splash-failsafe { animation: app-splash-failsafe 0.6s ease 3s forwards; }
+/* Pil "Unduh Aplikasi" ramping (4 Des 2026): kilau cahaya menyapu kapsul
+   perlahan, cincin emas lembut berdenyut keluar, dan kapsul melayang
+   halus — semuanya berulang terus. Di bawah prefers-reduced-motion
+   aturan global di atas mematikan animasi ini. */
+@keyframes install-shine {
+  0% { transform: translateX(-180%) skewX(-18deg); }
+  22% { transform: translateX(360%) skewX(-18deg); }
+  100% { transform: translateX(360%) skewX(-18deg); }
+}
+@keyframes install-halo {
+  0% { box-shadow: 0 8px 22px -8px rgba(8, 54, 46, 0.45), 0 0 0 0 rgba(202, 156, 78, 0.45); }
+  70% { box-shadow: 0 8px 22px -8px rgba(8, 54, 46, 0.45), 0 0 0 9px rgba(202, 156, 78, 0); }
+  100% { box-shadow: 0 8px 22px -8px rgba(8, 54, 46, 0.45), 0 0 0 0 rgba(202, 156, 78, 0); }
+}
+@keyframes install-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.install-pill-anim { animation: install-halo 3.6s ease-out infinite, install-float 5.2s ease-in-out infinite; }
+.install-shine-anim { animation: install-shine 5.2s ease-in-out infinite; }
 /* Teks Arab: Amiri (pilihan Lovable), Noto Naskh Arabic cadangan;
    line-height lebih lapang daripada Latin. */
 .font-arabic { font-family: 'Amiri', 'Noto Naskh Arabic', serif; line-height: 2.1; }
